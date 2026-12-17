@@ -1,0 +1,961 @@
+<!doctype html>
+<html lang="tr" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>Sayı Tahmin Oyunu</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+  <style>
+    :root, [data-theme="light"] {
+      color-scheme: light;
+      --ink: #17233c;
+      --muted: #6b7891;
+      --line: #e3e9f2;
+      --paper: #fff;
+      --bg: #f5f7fb;
+      --blue: #4667e8;
+      --blue-hover: #3452ce;
+      --blue-dark: #3452ce;
+      --green: #15976b;
+      --yellow: #956500;
+      --red: #d94d5c;
+      --shadow: 0 12px 35px rgba(31, 48, 86, .08);
+      --surface: #fafbfe;
+      --surface-muted: #f6f8fc;
+      --control-bg: #fff;
+      --input-border: #d6deeb;
+      --blue-tint: #eef1ff;
+      --notice-info-bg: #eef2ff;
+      --notice-info-text: #344cb7;
+      --notice-error-bg: #fff0f1;
+      --notice-error-text: #ad3442;
+      --notice-success-bg: #eaf8f2;
+      --notice-success-text: #147552;
+      --danger-bg: #fff0f1;
+      --danger-border: #f4c9ce;
+      --success-bg: #eaf8f2;
+      --success-border: #b6e5d3;
+      --warning-bg: #fff5dc;
+      --warning-border: #f0dda7;
+      --warning-text: #94670c;
+    }
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --ink: #e7ecf6;
+      --muted: #aab6cb;
+      --line: #39465d;
+      --paper: #202a3a;
+      --bg: #121927;
+      --blue: #5269c8;
+      --blue-hover: #4056a8;
+      --blue-dark: #afbeff;
+      --green: #54d6a5;
+      --yellow: #f1c35b;
+      --red: #ff7b88;
+      --shadow: 0 12px 35px rgba(0, 0, 0, .24);
+      --surface: #1a2433;
+      --surface-muted: #2a3548;
+      --control-bg: #263246;
+      --input-border: #46546b;
+      --blue-tint: #29375c;
+      --notice-info-bg: #26365c;
+      --notice-info-text: #c1ccff;
+      --notice-error-bg: #482b38;
+      --notice-error-text: #ffb5bd;
+      --notice-success-bg: #203d3a;
+      --notice-success-text: #93ebc8;
+      --danger-bg: #482b38;
+      --danger-border: #754454;
+      --success-bg: #203d3a;
+      --success-border: #37645a;
+      --warning-bg: #493d28;
+      --warning-border: #6d5934;
+      --warning-text: #f1cf7c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+      overflow-x: hidden;
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .app { width: min(940px, 100%); min-width: 0; margin: 0 auto; padding: 22px 18px 48px; overflow-x: hidden; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 19px; font-weight: 800; letter-spacing: -.4px; }
+    .brand-mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; color: white; background: var(--blue); box-shadow: 0 7px 16px #4667e84a; }
+    .connection { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; }
+    .header-actions { display: flex; align-items: center; gap: 12px; }
+    .theme-toggle { display: grid; place-items: center; flex: 0 0 38px; width: 38px; height: 38px; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--control-bg); color: var(--ink); font-size: 20px; line-height: 1; }
+    .theme-toggle:hover { border-color: var(--blue); color: var(--blue-dark); }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #aab4c5; }
+    .dot.live { background: var(--green); box-shadow: 0 0 0 4px #15976b1c; }
+    main { display: grid; gap: 16px; }
+    .card { background: var(--paper); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); padding: 23px; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { margin-bottom: 7px; font-size: clamp(24px, 5vw, 32px); line-height: 1.15; letter-spacing: -.8px; }
+    h2 { margin-bottom: 5px; font-size: 18px; letter-spacing: -.2px; }
+    h3 { margin-bottom: 12px; font-size: 15px; }
+    .intro, .subtle { color: var(--muted); }
+    .intro { margin-bottom: 21px; }
+    .setup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .setup-card { padding: 20px; border: 1px solid var(--line); border-radius: 15px; }
+    .field { display: grid; gap: 8px; margin: 16px 0; }
+    .field label, .label { font-weight: 700; font-size: 13px; }
+    .segmented { display: flex; gap: 8px; }
+    .segmented button, .choice, .soft-button {
+      border: 1px solid var(--line); background: var(--control-bg); color: var(--ink);
+      border-radius: 10px; padding: 10px 13px; font-weight: 700;
+    }
+    .segmented button { flex: 1; }
+    .segmented button.selected { border-color: var(--blue); background: var(--blue-tint); color: var(--blue-dark); box-shadow: inset 0 0 0 1px var(--blue); }
+    .primary { width: 100%; border: 0; border-radius: 11px; padding: 12px 16px; color: white; background: var(--blue); font-weight: 750; transition: background .15s, transform .15s; }
+    .primary:hover { background: var(--blue-hover); }
+    .primary:active { transform: translateY(1px); }
+    .primary:disabled { cursor: not-allowed; opacity: .48; }
+    input[type="text"], input[type="number"] {
+      min-width: 0; border: 1px solid var(--input-border); border-radius: 10px; padding: 11px 12px;
+      color: var(--ink); background: var(--control-bg); outline: none;
+    }
+    input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px #4667e820; }
+    .room-input { text-transform: uppercase; letter-spacing: 3px; text-align: center; font-size: 20px; font-weight: 800; }
+    .notice { display: none; padding: 11px 14px; border-radius: 11px; font-size: 14px; }
+    .notice.show { display: block; }
+    .notice.info { background: var(--notice-info-bg); color: var(--notice-info-text); }
+    .notice.error { background: var(--notice-error-bg); color: var(--notice-error-text); }
+    .notice.success { background: var(--notice-success-bg); color: var(--notice-success-text); }
+    .room-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .room-code { display: inline-flex; gap: 8px; align-items: center; margin-top: 7px; font-size: 22px; font-weight: 850; letter-spacing: 4px; }
+    .room-code button { border: 0; color: var(--blue-dark); background: transparent; padding: 5px; font-size: 14px; letter-spacing: 0; font-weight: 700; }
+    .lobby-players { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+    .player-chip { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 14px; }
+    .avatar { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: var(--blue-dark); background: var(--blue-tint); font-weight: 800; }
+    .player-chip .subtle { font-size: 12px; }
+    .game-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .turn-pill, .badge { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 7px 11px; background: var(--blue-tint); color: var(--blue-dark); font-size: 12px; font-weight: 800; white-space: nowrap; }
+    .badge.corrected { background: var(--warning-bg); color: var(--warning-text); }
+    .secret-value { font-size: 24px; font-weight: 850; letter-spacing: 5px; color: var(--blue-dark); }
+    .notes-panel { position: relative; z-index: 2; margin: 17px 0 2px; padding: 15px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+    .notes-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 11px; }
+    .notes-heading h3 { margin: 0; }
+    .notes-heading span { color: var(--muted); font-size: 12px; }
+    .digit-notes { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 7px; }
+    .note-cell { position: relative; min-width: 0; }
+    .note-key { width: 100%; border: 1px solid var(--line); border-radius: 9px; padding: 8px 2px; color: var(--ink); background: var(--control-bg); font-weight: 800; }
+    .note-key[data-mark="absent"] { color: var(--red); background: var(--danger-bg); text-decoration: line-through; border-color: var(--danger-border); }
+    .note-key[data-mark="exact"] { color: var(--green); background: var(--success-bg); border-color: var(--success-border); }
+    .note-key[data-mark="misplaced"] { color: var(--yellow); background: var(--warning-bg); border-color: var(--warning-border); }
+    .note-popover { position: absolute; z-index: 5; top: calc(100% + 7px); left: 50%; display: flex; gap: 5px; width: max-content; padding: 7px; transform: translateX(-50%); border: 1px solid var(--line); border-radius: 12px; background: var(--paper); box-shadow: var(--shadow); }
+    .note-popover[hidden] { display: none; }
+    .note-option { display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--control-bg); color: var(--ink); font-size: 16px; font-weight: 850; }
+    .note-option[data-mark="absent"] { color: var(--red); background: var(--danger-bg); border-color: var(--danger-border); }
+    .note-option[data-mark="misplaced"] { color: var(--yellow); background: var(--warning-bg); border-color: var(--warning-border); }
+    .note-option[data-mark="exact"] { color: var(--green); background: var(--success-bg); border-color: var(--success-border); }
+    .note-option.clear-note { min-width: 44px; color: var(--muted); font-size: 11px; }
+    .note-legend { margin-top: 8px; color: var(--muted); font-size: 11px; }
+    .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; width: 100%; min-width: 0; overflow-x: hidden; }
+    .column-card { min-width: 0; padding: 17px; border: 1px solid var(--line); border-radius: 15px; background: var(--paper); }
+    .column-title { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-bottom: 10px; }
+    .column-title h2 { margin: 0; font-size: 16px; }
+    .secret-mask { color: var(--muted); letter-spacing: 3px; font-weight: 800; font-size: 14px; }
+    .guess-list { display: grid; gap: 8px; max-height: 245px; min-width: 0; overflow-y: auto; }
+    .guess-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px; min-width: 0; min-height: 40px; border-radius: 10px; padding: 7px 9px; background: var(--surface-muted); }
+    .guess-number { font-size: 1.45rem; font-weight: 850; letter-spacing: .1em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .guess-number .digit[data-mark="absent"] { color: var(--red); text-decoration: line-through; }
+    .guess-number .digit[data-mark="exact"] { color: var(--green); }
+    .guess-number .digit[data-mark="misplaced"] { color: var(--yellow); }
+    .feedback { color: var(--blue-dark); font-size: 12px; font-weight: 850; white-space: nowrap; }
+    .waiting-feedback { color: var(--muted); font-size: 11px; }
+    .empty-state { padding: 20px 8px; color: var(--muted); text-align: center; font-size: 13px; }
+    .answer-guess-number { display: inline-block; margin: 0 3px; color: var(--ink); font-size: 1.5rem; font-weight: 850; letter-spacing: .12em; font-variant-numeric: tabular-nums; vertical-align: middle; }
+    .action-card { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 12px; }
+    .action-card .field { margin: 0; }
+    .action-card .primary { width: auto; min-width: 160px; }
+    .answer-controls { display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 10px; }
+    .answer-controls .field { margin: 0; }
+    .answer-controls .primary { width: auto; min-width: 150px; }
+    .inline-field { display: flex; align-items: center; gap: 7px; }
+    .inline-field input { width: 75px; text-align: center; }
+    .finish { text-align: center; padding: 28px 20px; }
+    .finish .trophy { font-size: 40px; margin-bottom: 5px; }
+    .finish h2 { font-size: 25px; }
+    .finish-secrets { display: flex; justify-content: center; gap: 20px; margin: 18px 0; color: var(--muted); }
+    .finish-secrets strong { color: var(--ink); letter-spacing: 4px; }
+    .muted-small { color: var(--muted); font-size: 12px; }
+    .hidden { display: none !important; }
+    @media (max-width: 640px) {
+      .app { padding: 14px 12px 30px; }
+      header { margin-bottom: 15px; }
+      .brand { font-size: 16px; }
+      .brand-mark { width: 36px; height: 36px; }
+      .card { padding: 17px; border-radius: 16px; }
+      .setup-grid { grid-template-columns: 1fr; }
+      .setup-card { padding: 16px; }
+      .digit-notes { gap: 5px; }
+      .note-key { padding: 8px 0; }
+      .columns { gap: 8px; }
+      .column-card { padding: 12px 9px; }
+      .column-title { display: block; }
+      .column-title h2 { font-size: 14px; margin-bottom: 4px; }
+      .guess-row { padding: 7px 6px; gap: 4px; }
+      .guess-number { font-size: 1.25rem; letter-spacing: .08em; }
+      .feedback { font-size: 11px; }
+      .action-card { grid-template-columns: 1fr; align-items: stretch; }
+      .action-card .primary, .answer-controls .primary { width: 100%; }
+      .answer-controls { grid-template-columns: 1fr 1fr; }
+      .answer-controls .primary { grid-column: 1 / -1; }
+      .inline-field { justify-content: space-between; }
+      .inline-field input { width: 62px; }
+      .room-code { font-size: 20px; }
+      .lobby-players { gap: 7px; }
+      .player-chip { padding: 9px; }
+      .game-top { align-items: center; }
+    }
+    @media (max-width: 600px) {
+      .columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+      .column-card { min-width: 0; padding: 10px 7px; }
+      .column-title h2 { font-size: 13px; }
+      .guess-row { padding: 7px 5px; gap: 4px; }
+      .guess-number { font-size: clamp(1.12rem, 4vw, 1.35rem); letter-spacing: .07em; }
+      .feedback { font-size: 10px; }
+      .badge.corrected { max-width: 100%; padding: 4px 7px; font-size: 10px; white-space: normal; }
+      .answer-guess-number { font-size: 1.35rem; }
+      .note-cell[data-digit="0"] .note-popover,
+      .note-cell[data-digit="1"] .note-popover,
+      .note-cell[data-digit="2"] .note-popover { left: 0; transform: none; }
+      .note-cell[data-digit="7"] .note-popover,
+      .note-cell[data-digit="8"] .note-popover,
+      .note-cell[data-digit="9"] .note-popover { right: 0; left: auto; transform: none; }
+      .header-actions { gap: 8px; }
+      .connection { font-size: 11px; }
+    }
+    @media (max-width: 380px) {
+      .connection span:last-child { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand"><div class="brand-mark">?</div><span>Sayı Tahmin Oyunu</span></div>
+      <div class="header-actions">
+        <div class="connection"><span id="connectionDot" class="dot"></span><span id="connectionText">Bağlantı bekleniyor</span></div>
+        <button id="themeToggle" class="theme-toggle" type="button" aria-label="Koyu temaya geç" title="Koyu temaya geç"><span id="themeIcon" aria-hidden="true">☾</span></button>
+      </div>
+    </header>
+
+    <main>
+      <section id="setupScreen" class="card">
+        <h1>Rakibinin sayısını bul.</h1>
+        <p class="intro">Kendi gizli sayını belirle, sırayla tahmin yap ve doğru ipuçlarını yakala.</p>
+        <div class="setup-grid">
+          <div class="setup-card">
+            <h2>Oda kur</h2>
+            <p class="subtle muted-small">Ayarları seç ve oda kodunu arkadaşınla paylaş.</p>
+            <div class="field">
+              <span class="label">Basamak sayısı</span>
+              <div id="digitOptions" class="segmented" role="group" aria-label="Basamak sayısı">
+                <button type="button" data-value="3">3</button>
+                <button type="button" data-value="4" class="selected">4</button>
+                <button type="button" data-value="5">5</button>
+              </div>
+            </div>
+            <div class="field">
+              <span class="label">Zorluk</span>
+              <div id="difficultyOptions" class="segmented" role="group" aria-label="Zorluk">
+                <button type="button" data-value="easy" class="selected">Kolay</button>
+                <button type="button" data-value="hard">Zor</button>
+              </div>
+            </div>
+            <button id="createRoomButton" class="primary" type="button">Yeni oda oluştur</button>
+          </div>
+          <div class="setup-card">
+            <h2>Odaya katıl</h2>
+            <p class="subtle muted-small">Arkadaşının paylaştığı 4 haneli kodu gir.</p>
+            <form id="joinForm">
+              <div class="field">
+                <label for="roomInput">Oda kodu</label>
+                <input id="roomInput" class="room-input" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="0000" autocomplete="off" required>
+              </div>
+              <button class="primary" type="submit">Odaya katıl</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <div id="notice" class="notice" role="status" aria-live="polite"></div>
+
+      <section id="lobbyScreen" class="card hidden">
+        <div class="room-bar">
+          <div><h2>Oda hazır</h2><div class="subtle muted-small">Arkadaşını davet et, bağlantı kurulunca oyun başlayacak.</div></div>
+          <div style="text-align:right"><div class="muted-small">ODA KODU</div><div class="room-code"><span id="roomCodeDisplay">----</span><button id="copyLinkButton" type="button">Bağlantıyı kopyala</button></div></div>
+        </div>
+        <div id="lobbySettings" class="muted-small" style="margin-top:12px"></div>
+        <div class="lobby-players">
+          <div class="player-chip"><div class="avatar">B</div><div><strong>Sen</strong><div id="selfLobbyStatus" class="subtle">Oda kuruluyor</div></div></div>
+          <div class="player-chip"><div id="opponentAvatar" class="avatar">?</div><div><strong id="opponentName">Rakip</strong><div id="opponentLobbyStatus" class="subtle">Bağlantı bekleniyor</div></div></div>
+        </div>
+        <button id="cancelRoomButton" class="soft-button" type="button" style="margin-top:15px">Odayı kapat</button>
+      </section>
+
+      <section id="secretScreen" class="card hidden">
+        <h2>Gizli sayını belirle</h2>
+        <p id="secretHelp" class="subtle">Rakamlar tekrar edebilir; ilk basamak 0 olamaz. Sayın rakibine gösterilmez.</p>
+        <form id="secretForm" class="action-card">
+          <div class="field"><label for="secretInput">Gizli sayı</label><input id="secretInput" type="text" inputmode="numeric" autocomplete="off" placeholder="Örn. 1123"></div>
+          <button class="primary" type="submit">Sayıyı kilitle</button>
+        </form>
+      </section>
+
+      <section id="gameScreen" class="hidden">
+        <div class="card">
+          <div class="game-top">
+            <div><h2>Oyun alanı</h2><div class="subtle muted-small" id="gameConfig"></div></div>
+            <span id="turnIndicator" class="turn-pill">Bağlantı kuruluyor</span>
+          </div>
+          <section id="notesPanel" class="notes-panel hidden" aria-label="Not ve eleme paneli">
+            <div class="notes-heading"><h3>Not / Eleme</h3><span>Rakamı seç, açılan menüden notunu işaretle</span></div>
+            <div id="digitNotes" class="digit-notes"></div>
+            <div class="note-legend">X Yok &nbsp;·&nbsp; − Var / yeri yanlış &nbsp;·&nbsp; + Var / yeri doğru</div>
+          </section>
+          <div class="columns" style="margin-top:15px">
+            <section class="column-card">
+              <div class="column-title"><h2>Benim Sayım</h2><span id="mySecretDisplay" class="secret-value">••••</span></div>
+              <div id="myColumnList" class="guess-list"></div>
+            </section>
+            <section class="column-card">
+              <div class="column-title"><h2>Rakibin Sayısı</h2><span id="opponentSecretDisplay" class="secret-mask">????</span></div>
+              <div id="opponentColumnList" class="guess-list"></div>
+            </section>
+          </div>
+        </div>
+        <section id="guessAction" class="card action-card">
+          <div class="field"><label for="guessInput">Tahminin</label><input id="guessInput" type="text" inputmode="numeric" autocomplete="off" placeholder="Rakamları yaz"></div>
+          <button id="guessButton" class="primary" type="button">Tahmin gönder</button>
+        </section>
+        <section id="answerAction" class="card hidden">
+          <h2>Rakibinin tahminini değerlendir</h2>
+          <p id="answerPrompt" class="subtle muted-small"><span>Rakibin</span> <strong id="answerGuessDisplay" class="answer-guess-number"></strong> <span>tahmin etti. + ve − sayılarını girip cevabı gönder.</span></p>
+          <div class="answer-controls">
+            <div class="field"><label for="plusInput">+ Tam yeri doğru</label><div class="inline-field"><span>+</span><input id="plusInput" type="number" min="0" value="0"></div></div>
+            <div class="field"><label for="minusInput">− Rakam var, yeri yanlış</label><div class="inline-field"><span>−</span><input id="minusInput" type="number" min="0" value="0"></div></div>
+            <button id="sendAnswerButton" class="primary" type="button">Cevabı gönder</button>
+          </div>
+        </section>
+      </section>
+
+      <section id="finishScreen" class="card finish hidden">
+        <div class="trophy">🏆</div><h2 id="finishTitle">Oyun bitti</h2><p id="finishText" class="subtle"></p>
+        <div class="finish-secrets"><div>Senin sayın<br><strong id="finishMySecret"></strong></div><div>Rakibin sayısı<br><strong id="finishOpponentSecret"></strong></div></div>
+        <button id="replayButton" class="primary" type="button" style="max-width:260px">Yeniden oyna</button>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      const screens = ["setupScreen", "lobbyScreen", "secretScreen", "gameScreen", "finishScreen"];
+      const state = {
+        peer: null, conn: null, isHost: false, connected: false, config: null,
+        roomCode: "", secret: "", opponentSecret: "", hasOpponentSecret: false,
+        secretLocked: false, myTurn: true, pendingGuess: null, pendingGuessId: null, notes: Array(10).fill(""),
+        myGuesses: [], opponentGuesses: [], gameOver: false, selfName: "Oyuncu 1",
+        opponentName: "Oyuncu 2", autoStarted: false, secretSetupShown: false
+      };
+      let selectedDigits = 4;
+      let selectedDifficulty = "easy";
+      let openNoteDigit = null;
+
+      function applyTheme(theme, persist) {
+        const selectedTheme = theme === "dark" ? "dark" : "light";
+        document.documentElement.dataset.theme = selectedTheme;
+        const nextThemeLabel = selectedTheme === "dark" ? "Açık temaya geç" : "Koyu temaya geç";
+        $("themeIcon").textContent = selectedTheme === "dark" ? "☀" : "☾";
+        $("themeToggle").setAttribute("aria-label", nextThemeLabel);
+        $("themeToggle").title = nextThemeLabel;
+        document.querySelector('meta[name="theme-color"]').content = selectedTheme === "dark" ? "#121927" : "#f5f7fb";
+        if (persist) localStorage.setItem("sayi-tahmin-theme", selectedTheme);
+      }
+
+      const savedTheme = localStorage.getItem("sayi-tahmin-theme");
+      applyTheme(savedTheme === "dark" ? "dark" : "light", false);
+      $("themeToggle").addEventListener("click", function () {
+        applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true);
+      });
+      document.addEventListener("click", function (event) {
+        if (openNoteDigit !== null && !(event.target instanceof Element && event.target.closest(".note-cell"))) {
+          openNoteDigit = null;
+          renderNotes();
+        }
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && openNoteDigit !== null) {
+          openNoteDigit = null;
+          renderNotes();
+        }
+      });
+
+      function showNotice(message, type) {
+        const notice = $("notice");
+        notice.textContent = message;
+        notice.className = "notice show " + (type || "info");
+      }
+      function clearNotice() { $("notice").className = "notice"; }
+      function showScreen(id) {
+        screens.forEach((screen) => $(screen).classList.toggle("hidden", screen !== id));
+      }
+      function setConnection(text, live) {
+        $("connectionText").textContent = text;
+        $("connectionDot").classList.toggle("live", Boolean(live));
+      }
+      function getPeerConstructor() {
+        if (typeof Peer === "undefined") {
+          throw new Error("PeerJS yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.");
+        }
+        return Peer;
+      }
+      function randomRoomCode() {
+        return String(Math.floor(1000 + Math.random() * 9000));
+      }
+      function peerIdForCode(code) { return "sayi" + code; }
+      function validNumber(value, length) {
+        return new RegExp("^[1-9][0-9]{" + (length - 1) + "}$").test(value);
+      }
+      function cleanPeer() {
+        if (state.conn) {
+          state.conn.close();
+          state.conn = null;
+        }
+        if (state.peer) {
+          state.peer.destroy();
+          state.peer = null;
+        }
+        state.connected = false;
+      }
+      function resetGameState() {
+        state.secret = "";
+        state.opponentSecret = "";
+        state.hasOpponentSecret = false;
+        state.secretLocked = false;
+        state.myTurn = true;
+        state.pendingGuess = null;
+        state.pendingGuessId = null;
+        openNoteDigit = null;
+        state.notes = Array(10).fill("");
+        state.myGuesses = [];
+        state.opponentGuesses = [];
+        state.gameOver = false;
+        state.autoStarted = false;
+        state.secretSetupShown = false;
+      }
+      function updateLobby() {
+        $("roomCodeDisplay").textContent = state.roomCode || "----";
+        const difficulty = state.config && state.config.difficulty === "easy" ? "Kolay" : "Zor";
+        $("lobbySettings").textContent = state.config ? state.config.digits + " basamak · " + difficulty + " mod" : "";
+        $("selfLobbyStatus").textContent = state.connected ? "Bağlandı" : "Oda hazırlanıyor";
+        $("opponentLobbyStatus").textContent = state.connected ? "Bağlandı" : "Bağlantı bekleniyor";
+        $("opponentAvatar").textContent = state.connected ? "R" : "?";
+      }
+      function createHostPeer(code, attempts) {
+        const PeerConstructor = getPeerConstructor();
+        state.roomCode = code;
+        $("roomCodeDisplay").textContent = code;
+        let peer;
+        try {
+          peer = new PeerConstructor(peerIdForCode(code));
+        } catch (error) {
+          showNotice(error.message || "Oda oluşturulamadı.", "error");
+          return;
+        }
+        state.peer = peer;
+        peer.on("open", function () {
+          updateLobby();
+          setConnection("Oda açık", true);
+        });
+        peer.on("connection", function (connection) {
+          if (state.conn) {
+            connection.on("open", function () {
+              connection.send({ type: "room-full" });
+              connection.close();
+            });
+            return;
+          }
+          state.conn = connection;
+          bindConnection(connection, true);
+        });
+        peer.on("error", function (error) {
+          if (error.type === "unavailable-id" && attempts < 8 && state.isHost) {
+            peer.destroy();
+            state.peer = null;
+            createHostPeer(randomRoomCode(), attempts + 1);
+            return;
+          }
+          if (error.type === "unavailable-id") {
+            showNotice("Bu oda kodu şu anda kullanımda. Yeni oda kurmayı deneyin.", "error");
+          } else if (error.type === "network" || error.type === "server-error") {
+            showNotice("PeerJS bağlantısı kurulamadı. İnternet bağlantısını kontrol edin.", "error");
+          } else {
+            showNotice("Bağlantı hatası: " + (error.message || error.type), "error");
+          }
+          setConnection("Bağlantı hatası", false);
+        });
+        peer.on("disconnected", function () {
+          setConnection("Bağlantı kesildi", false);
+          showNotice("Sinyal sunucusuyla bağlantı kesildi. Sayfayı yenileyip tekrar deneyin.", "error");
+        });
+      }
+      function bindConnection(connection, host) {
+        connection.on("open", function () {
+          state.connected = true;
+          if (host) {
+            state.selfName = "Oyuncu 1";
+            state.opponentName = "Oyuncu 2";
+            connection.send({ type: "room-config", config: state.config });
+          }
+          updateLobby();
+          $("opponentLobbyStatus").textContent = "Bağlandı";
+          setConnection("Rakiple bağlantı kuruldu", true);
+          enterSecretSetup();
+        });
+        connection.on("data", function (message) {
+          if (!message || typeof message !== "object" || typeof message.type !== "string") return;
+          handleMessage(message);
+        });
+        connection.on("close", function () {
+          state.connected = false;
+          setConnection("Rakip ayrıldı", false);
+          if (!state.gameOver) showNotice("Rakibin bağlantısı kesildi.", "error");
+        });
+        connection.on("error", function (error) {
+          showNotice("Bağlantı hatası: " + (error.message || "bilinmeyen hata"), "error");
+        });
+      }
+      function connectToRoom(code) {
+        const PeerConstructor = getPeerConstructor();
+        state.roomCode = code;
+        state.isHost = false;
+        state.config = null;
+        resetGameState();
+        showScreen("lobbyScreen");
+        updateLobby();
+        $("lobbySettings").textContent = "Oda ayarları alınıyor…";
+        setConnection("Odaya bağlanıyor", false);
+        let peer;
+        try {
+          peer = new PeerConstructor();
+        } catch (error) {
+          showNotice(error.message || "PeerJS başlatılamadı.", "error");
+          showScreen("setupScreen");
+          return;
+        }
+        state.peer = peer;
+        peer.on("open", function () {
+          const connection = peer.connect(peerIdForCode(code), { reliable: true });
+          state.conn = connection;
+          bindConnection(connection, false);
+        });
+        peer.on("error", function (error) {
+          if (error.type === "peer-unavailable") {
+            showNotice("Bu kodla açık bir oda bulunamadı. Kodu kontrol edip yeniden deneyin.", "error");
+            cleanPeer();
+            showScreen("setupScreen");
+          } else {
+            showNotice("Odaya bağlanılamadı: " + (error.message || error.type), "error");
+            setConnection("Bağlantı kurulamadı", false);
+          }
+        });
+        peer.on("disconnected", function () {
+          setConnection("Bağlantı kesildi", false);
+          showNotice("Sinyal sunucusuyla bağlantı kesildi.", "error");
+        });
+      }
+      function send(message) {
+        if (!state.conn || !state.conn.open) {
+          showNotice("Rakiple bağlantı yok; mesaj gönderilemedi.", "error");
+          return false;
+        }
+        state.conn.send(message);
+        return true;
+      }
+      function handleMessage(message) {
+        if (message.type === "room-full") {
+          showNotice("Bu oda zaten dolu.", "error");
+          cleanPeer();
+          showScreen("setupScreen");
+          return;
+        }
+        if (message.type === "room-config") {
+          if (state.isHost || !message.config || ![3, 4, 5].includes(message.config.digits) || !["easy", "hard"].includes(message.config.difficulty)) return;
+          state.config = message.config;
+          $("lobbySettings").textContent = state.config.digits + " basamak · " + (state.config.difficulty === "easy" ? "Kolay" : "Zor") + " mod";
+          enterSecretSetup();
+          return;
+        }
+        if (message.type === "ready") {
+          state.hasOpponentSecret = true;
+          if (state.secretLocked && !state.autoStarted) {
+            state.autoStarted = true;
+            startGame();
+          }
+          return;
+        }
+        if (message.type === "guess") {
+          if (!state.secretLocked || state.gameOver || state.myTurn || state.pendingGuess || !validNumber(message.guess, state.config.digits) || typeof message.guessId !== "string") return;
+          state.pendingGuess = message.guess;
+          state.pendingGuessId = message.guessId;
+          $("answerGuessDisplay").textContent = message.guess;
+          $("plusInput").value = "0";
+          $("minusInput").value = "0";
+          $("plusInput").max = state.config.digits;
+          $("minusInput").max = state.config.digits;
+          $("guessAction").classList.add("hidden");
+          $("answerAction").classList.remove("hidden");
+          renderLists();
+          return;
+        }
+        if (message.type === "answer") {
+          if (state.gameOver || state.myTurn) return;
+          const guess = state.myGuesses.find((item) => item.id === message.guessId);
+          if (!guess || guess.feedback) return;
+          const plus = Number(message.plus);
+          const minus = Number(message.minus);
+          if (!Number.isInteger(plus) || !Number.isInteger(minus) || plus < 0 || minus < 0 || plus + minus > state.config.digits) return;
+          guess.feedback = { plus, minus };
+          guess.corrected = message.corrected === true;
+          state.myTurn = false;
+          if (guess.corrected) showNotice("Cevap düzeltildi: doğru sonuç listede gösteriliyor.", "error");
+          renderLists();
+          $("turnIndicator").textContent = "Rakibin tahmin yapıyor";
+          $("guessAction").classList.add("hidden");
+          $("answerAction").classList.add("hidden");
+          if (guess.feedback.plus === state.config.digits) {
+            send({ type: "game-over", winner: "me", mySecret: state.secret });
+            finishGame(true, state.secret, message.mySecret || "");
+            return;
+          }
+          updateActions();
+          return;
+        }
+        if (message.type === "game-over") {
+          if (state.gameOver) return;
+          finishGame(false, state.secret, message.mySecret || "");
+          return;
+        }
+        if (message.type === "replay") {
+          cleanPeer();
+          showNotice("Rakibin yeniden oynamak için odayı kapattı. Yeni oda kurabilir veya koda tekrar katılabilirsin.", "info");
+          showScreen("setupScreen");
+          setConnection("Bağlantı kapandı", false);
+        }
+      }
+      function startGame() {
+        if (!state.secretLocked) return;
+        state.myTurn = state.isHost;
+        showScreen("gameScreen");
+        $("mySecretDisplay").textContent = state.secret;
+        $("opponentSecretDisplay").textContent = "?".repeat(state.config.digits);
+        $("gameConfig").textContent = state.config.digits + " basamak · " + (state.config.difficulty === "easy" ? "Kolay mod" : "Zor mod");
+        $("notesPanel").classList.toggle("hidden", state.config.difficulty !== "easy");
+        renderNotes();
+        renderLists();
+        updateActions();
+      }
+      function enterSecretSetup() {
+        if (!state.connected || !state.config || state.secretSetupShown) return;
+        state.secretSetupShown = true;
+        showScreen("secretScreen");
+        $("secretHelp").textContent = state.config.digits + " basamaklı sayı gir. Rakamlar tekrar edebilir; ilk basamak 0 olamaz.";
+        $("secretInput").maxLength = state.config.digits;
+        $("secretInput").placeholder = "Örn. " + (state.config.digits === 3 ? "123" : state.config.digits === 4 ? "1123" : "12345");
+        $("secretInput").focus();
+        clearNotice();
+      }
+      function renderNotes() {
+        const panel = $("digitNotes");
+        panel.replaceChildren();
+        for (let digit = 0; digit <= 9; digit += 1) {
+          const cell = document.createElement("div");
+          cell.className = "note-cell";
+          cell.dataset.digit = String(digit);
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "note-key";
+          button.textContent = String(digit);
+          button.dataset.mark = state.notes[digit];
+          button.setAttribute("aria-label", "Rakam " + digit + " notu");
+          button.setAttribute("aria-haspopup", "true");
+          button.setAttribute("aria-expanded", String(openNoteDigit === digit));
+          button.addEventListener("click", function () {
+            openNoteDigit = openNoteDigit === digit ? null : digit;
+            renderNotes();
+          });
+          cell.appendChild(button);
+
+          const popover = document.createElement("div");
+          popover.className = "note-popover";
+          popover.hidden = openNoteDigit !== digit;
+          popover.setAttribute("role", "group");
+          popover.setAttribute("aria-label", "Rakam " + digit + " için not seç");
+          [
+            { mark: "absent", label: "Kesin yok", symbol: "X" },
+            { mark: "misplaced", label: "Yeri yanlış", symbol: "−" },
+            { mark: "exact", label: "Yeri doğru", symbol: "+" },
+            { mark: "", label: "Notu temizle", symbol: "Sıfırla" }
+          ].forEach((option) => {
+            const optionButton = document.createElement("button");
+            optionButton.type = "button";
+            optionButton.className = "note-option" + (option.mark ? "" : " clear-note");
+            optionButton.dataset.mark = option.mark;
+            optionButton.textContent = option.symbol;
+            optionButton.setAttribute("aria-label", option.label);
+            optionButton.addEventListener("click", function (event) {
+              event.stopPropagation();
+              state.notes[digit] = option.mark;
+              openNoteDigit = null;
+              renderNotes();
+              renderLists();
+            });
+            popover.appendChild(optionButton);
+          });
+          cell.appendChild(popover);
+          panel.appendChild(cell);
+        }
+      }
+      function markedGuess(guess) {
+        return Array.from(guess).map((digit) => '<span class="digit" data-mark="' + (state.notes[Number(digit)] || "") + '">' + digit + "</span>").join("");
+      }
+      function feedbackText(feedback) {
+        if (!feedback) return '<span class="waiting-feedback">Yanıt bekleniyor</span>';
+        return '<span class="feedback">+' + feedback.plus + " &nbsp;−" + feedback.minus + "</span>";
+      }
+      function renderLists() {
+        const myList = $("myColumnList");
+        const opponentList = $("opponentColumnList");
+        myList.replaceChildren();
+        opponentList.replaceChildren();
+        if (state.opponentGuesses.length === 0) myList.innerHTML = '<div class="empty-state">Rakibin tahminleri burada görünecek.</div>';
+        state.opponentGuesses.forEach((item) => {
+          const row = document.createElement("div");
+          row.className = "guess-row";
+          row.innerHTML = '<span class="guess-number">' + markedGuess(item.guess) + "</span>" + feedbackText(item.feedback);
+          if (item.corrected) {
+            const badge = document.createElement("span");
+            badge.className = "badge corrected";
+            badge.textContent = "Cevap düzeltildi";
+            row.appendChild(badge);
+          }
+          myList.appendChild(row);
+        });
+        if (state.myGuesses.length === 0) opponentList.innerHTML = '<div class="empty-state">Tahminlerin burada görünecek.</div>';
+        state.myGuesses.forEach((item) => {
+          const row = document.createElement("div");
+          row.className = "guess-row";
+          row.innerHTML = '<span class="guess-number">' + markedGuess(item.guess) + "</span>" + feedbackText(item.feedback);
+          if (item.corrected) {
+            const badge = document.createElement("span");
+            badge.className = "badge corrected";
+            badge.textContent = "Cevap düzeltildi";
+            row.appendChild(badge);
+          }
+          opponentList.appendChild(row);
+        });
+      }
+      function updateActions() {
+        if (state.gameOver || !state.secretLocked || !state.hasOpponentSecret) return;
+        $("guessAction").classList.toggle("hidden", !state.myTurn || Boolean(state.pendingGuess));
+        $("answerAction").classList.toggle("hidden", !state.pendingGuess || state.myTurn);
+        $("turnIndicator").textContent = state.pendingGuess ? "Tahminini değerlendir" : state.myTurn ? "Sıra sende" : "Rakibin sırası";
+        $("guessInput").maxLength = state.config.digits;
+        $("guessInput").placeholder = state.config.digits + " basamaklı sayı";
+      }
+      function evaluate(secret, guess) {
+        let plus = 0;
+        const remainingSecret = [];
+        const remainingGuess = [];
+        for (let i = 0; i < secret.length; i += 1) {
+          if (secret[i] === guess[i]) plus += 1;
+          else {
+            remainingSecret.push(secret[i]);
+            remainingGuess.push(guess[i]);
+          }
+        }
+        let minus = 0;
+        remainingGuess.forEach((digit) => {
+          const index = remainingSecret.indexOf(digit);
+          if (index !== -1) {
+            minus += 1;
+            remainingSecret.splice(index, 1);
+          }
+        });
+        return { plus, minus };
+      }
+      function sendGuess() {
+        const guessValue = $("guessInput").value.trim();
+        if (!validNumber(guessValue, state.config.digits)) {
+          showNotice("Tahmin " + state.config.digits + " basamaklı olmalı ve ilk rakam 0 olamaz.", "error");
+          return;
+        }
+        const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+        if (!send({ type: "guess", guess: guessValue, guessId: id })) return;
+        state.myGuesses.push({ id, guess: guessValue, feedback: null, corrected: false });
+        state.myTurn = false;
+        $("guessInput").value = "";
+        clearNotice();
+        renderLists();
+        updateActions();
+      }
+      function sendAnswer() {
+        if (!state.pendingGuess) return;
+        const plus = Number($("plusInput").value);
+        const minus = Number($("minusInput").value);
+        if (!Number.isInteger(plus) || !Number.isInteger(minus) || plus < 0 || minus < 0 || plus + minus > state.config.digits) {
+          showNotice("+ ve − değerleri 0 ile " + state.config.digits + " arasında olmalı; toplamları basamak sayısını aşamaz.", "error");
+          return;
+        }
+        const actual = evaluate(state.secret, state.pendingGuess);
+        const corrected = plus !== actual.plus || minus !== actual.minus;
+        const opponentGuess = state.pendingGuess;
+        state.opponentGuesses.push({ guess: opponentGuess, feedback: actual, corrected });
+        const sent = send({
+          type: "answer", guessId: state.pendingGuessId,
+          plus: actual.plus, minus: actual.minus, corrected,
+          mySecret: actual.plus === state.config.digits ? state.secret : ""
+        });
+        if (!sent) {
+          state.opponentGuesses.pop();
+          return;
+        }
+        state.pendingGuess = null;
+        state.pendingGuessId = null;
+        state.myTurn = true;
+        $("answerAction").classList.add("hidden");
+        if (corrected) showNotice("Cevap düzeltildi: doğru sonuç listede gösteriliyor.", "error");
+        renderLists();
+        if (actual.plus === state.config.digits) {
+          $("turnIndicator").textContent = "Oyun tamamlanıyor";
+          showNotice("Rakibin sayını buldu. Sonuç paylaşılıyor…", "info");
+          return;
+        }
+        updateActions();
+      }
+      function finishGame(won, ownSecret, opponentSecret) {
+        state.gameOver = true;
+        state.myTurn = false;
+        $("finishTitle").textContent = won ? "Tebrikler, kazandın!" : "Oyun bitti";
+        $("finishText").textContent = won ? "Rakibinin gizli sayısını doğru tahmin ettin." : "Rakibin gizli sayını buldu.";
+        $("finishMySecret").textContent = ownSecret || state.secret;
+        $("finishOpponentSecret").textContent = opponentSecret || state.opponentSecret || "—";
+        $("guessAction").classList.add("hidden");
+        $("answerAction").classList.add("hidden");
+        showScreen("finishScreen");
+      }
+      function submitSecret(event) {
+        event.preventDefault();
+        if (!state.config) {
+          showNotice("Oda ayarları henüz alınmadı; biraz bekle.", "info");
+          return;
+        }
+        const secret = $("secretInput").value.trim();
+        if (!validNumber(secret, state.config.digits)) {
+          showNotice("Gizli sayı " + state.config.digits + " basamaklı olmalı ve ilk rakam 0 olamaz.", "error");
+          return;
+        }
+        state.secret = secret;
+        state.secretLocked = true;
+        $("secretInput").disabled = true;
+        $("secretForm").querySelector("button").disabled = true;
+        $("selfLobbyStatus").textContent = "Sayı kilitlendi";
+        send({ type: "ready" });
+        clearNotice();
+        if (state.hasOpponentSecret) {
+          state.autoStarted = true;
+          startGame();
+        } else {
+          showNotice("Sayın kilitlendi. Rakibin de sayısını seçince oyun başlayacak.", "info");
+        }
+      }
+      function createRoom() {
+        clearNotice();
+        cleanPeer();
+        resetGameState();
+        state.isHost = true;
+        state.config = { digits: selectedDigits, difficulty: selectedDifficulty };
+        state.roomCode = randomRoomCode();
+        $("secretInput").disabled = false;
+        $("secretForm").querySelector("button").disabled = false;
+        showScreen("lobbyScreen");
+        updateLobby();
+        setConnection("Oda oluşturuluyor", false);
+        createHostPeer(state.roomCode, 0);
+      }
+      function copyInviteLink() {
+        const url = new URL(window.location.href);
+        url.searchParams.set("room", state.roomCode);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url.toString()).then(
+            function () { showNotice("Davet bağlantısı kopyalandı.", "success"); },
+            function () { showNotice("Bağlantı kopyalanamadı. Oda kodunu paylaş: " + state.roomCode, "info"); }
+          );
+        } else {
+          showNotice("Oda kodunu arkadaşınla paylaş: " + state.roomCode, "info");
+        }
+      }
+      $("digitOptions").addEventListener("click", function (event) {
+        const button = event.target.closest("button[data-value]");
+        if (!button) return;
+        selectedDigits = Number(button.dataset.value);
+        this.querySelectorAll("button").forEach((item) => item.classList.toggle("selected", item === button));
+      });
+      $("difficultyOptions").addEventListener("click", function (event) {
+        const button = event.target.closest("button[data-value]");
+        if (!button) return;
+        selectedDifficulty = button.dataset.value;
+        this.querySelectorAll("button").forEach((item) => item.classList.toggle("selected", item === button));
+      });
+      $("createRoomButton").addEventListener("click", createRoom);
+      $("joinForm").addEventListener("submit", function (event) {
+        event.preventDefault();
+        const code = $("roomInput").value.trim();
+        if (!/^[0-9]{4}$/.test(code)) {
+          showNotice("Oda kodu 4 rakamdan oluşmalı.", "error");
+          return;
+        }
+        clearNotice();
+        connectToRoom(code);
+      });
+      $("secretForm").addEventListener("submit", submitSecret);
+      $("guessButton").addEventListener("click", sendGuess);
+      $("guessInput").addEventListener("keydown", (event) => { if (event.key === "Enter") sendGuess(); });
+      $("sendAnswerButton").addEventListener("click", sendAnswer);
+      $("copyLinkButton").addEventListener("click", copyInviteLink);
+      $("cancelRoomButton").addEventListener("click", function () {
+        cleanPeer();
+        resetGameState();
+        showScreen("setupScreen");
+        setConnection("Bağlantı bekleniyor", false);
+      });
+      $("replayButton").addEventListener("click", function () {
+        if (state.conn && state.conn.open) send({ type: "replay" });
+        cleanPeer();
+        resetGameState();
+        $("secretInput").disabled = false;
+        $("secretForm").querySelector("button").disabled = false;
+        showScreen("setupScreen");
+        setConnection("Bağlantı bekleniyor", false);
+      });
+      window.addEventListener("beforeunload", cleanPeer);
+      const roomFromLink = new URLSearchParams(window.location.search).get("room");
+      if (roomFromLink && /^[0-9]{4}$/.test(roomFromLink)) {
+        $("roomInput").value = roomFromLink;
+        connectToRoom(roomFromLink);
+      }
+    }());
+  </script>
+</body>
+</html>
